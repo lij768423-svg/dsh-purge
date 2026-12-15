@@ -236,14 +236,18 @@ pnpm add https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/m
 
 **完了の目安:** `node_modules/dsh-purge/package.json` が存在し、そのプロファイルの `bundles` に `"dsh-purge"` があり、`cordis.patch.yml` に `id: dsh-purge` の insert があること。
 
-- pnpm 11/12 はビルドを許可しないとインストールスクリプトをスキップします（`ERR_PNPM_IGNORED_BUILDS`）:
+- pnpm 11/12 はビルドを許可しないとインストールスクリプトをスキップします（`ERR_PNPM_IGNORED_BUILDS`）。pnpm 12.16.1 での実測：`--allow-build=dsh-purge` と名前だけのキー `allowBuilds: dsh-purge: true` は tarball 形態を**許可しません**。postinstall はそのままスキップされ、`bundles` も `insert` も書かれません。効くのはプロファイルの `pnpm-workspace.yaml` に**完全な指定子キー**を書くことです：
+
+```yaml
+allowBuilds:
+  "dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master": true
+```
+
+そのあと `pnpm install` をもう一度動かすと、postinstall が実行され `appended to bundles` / `wrote body insert` を出します。すでに導入済みで警告だけが残っている場合は次の 2 本を実行します（スクリプト自身が `allowBuilds` 段を書き換え、完全なキーを足します）：
 
 ```sh
-pnpm add --allow-build=dsh-purge --allow-build=dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# すでにインストール済みで警告のみの場合 — 完全な指定子が必要です（名前だけだと "set this to true or false" が残ります）:
-pnpm approve-builds dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# bundles / insert がまだ無い場合:
 node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
+pnpm install
 ```
 
 - `dsh` も pnpm も使えない場合は [手動インストール](#手動) に進んでください。

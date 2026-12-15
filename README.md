@@ -236,14 +236,18 @@ pnpm add https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/m
 
 **Expected result:** `node_modules/dsh-purge/package.json` exists, `"dsh-purge"` is in that profile's `bundles`, and `cordis.patch.yml` has an `id: dsh-purge` insert.
 
-- pnpm 11/12 skips install scripts (`ERR_PNPM_IGNORED_BUILDS`) unless you allow the build:
+- pnpm 11/12 skips install scripts (`ERR_PNPM_IGNORED_BUILDS`). Measured on pnpm 12.16.1: `--allow-build=dsh-purge` and the bare-name key `allowBuilds: dsh-purge: true` both **do not** release the tarball form, so postinstall still gets skipped and neither `bundles` nor `insert` gets written. What works is the **full specifier key** in the profile's `pnpm-workspace.yaml`:
+
+```yaml
+allowBuilds:
+  "dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master": true
+```
+
+Then run `pnpm install` once more; postinstall executes and prints `appended to bundles` / `wrote body insert`. When the package is already installed and only a warning remains, run these two (the script rewrites the `allowBuilds` block and adds the full key itself):
 
 ```sh
-pnpm add --allow-build=dsh-purge --allow-build=dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# Already installed, warning only — the full specifier is required (name-only leaves "set this to true or false"):
-pnpm approve-builds dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# If bundles / insert are still missing:
 node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
+pnpm install
 ```
 
 - If neither `dsh` nor pnpm is available, jump to [Manual install](#manual).

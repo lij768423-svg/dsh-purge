@@ -86,4 +86,19 @@ function main() {
 }
 
 const invoked = process.argv[1] ? path.resolve(process.argv[1]) : "";
-if (invoked === fileURLToPath(import.meta.url)) main();
+const selfPath = fileURLToPath(import.meta.url);
+/**
+ * pnpm 的 `node_modules/dsh-purge` 是符号链接：`import.meta.url` 走 realpath，
+ * `process.argv[1]` 留在链接路径上，逐字比对会漏判（2026-12-14 隔离实测：从
+ * `node_modules/dsh-purge/scripts/…` 手跑脚本，三件事一件都没做、也没有输出）。
+ * 用 realpath 比对，手动补跑那条路才和 postinstall 走同一条。
+ */
+const invokedAsSelf = (() => {
+  if (!invoked) return false;
+  try {
+    return fs.realpathSync(invoked) === fs.realpathSync(selfPath);
+  } catch {
+    return invoked === selfPath;
+  }
+})();
+if (invokedAsSelf) main();

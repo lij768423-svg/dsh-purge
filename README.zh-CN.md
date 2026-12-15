@@ -236,14 +236,18 @@ pnpm add https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/m
 
 **完成标志：** `node_modules/dsh-purge/package.json` 在，该 profile 的 `bundles` 里有 `"dsh-purge"`，`cordis.patch.yml` 里有 `id: dsh-purge` 的 insert。
 
-- pnpm 11/12 默认拦安装脚本（`ERR_PNPM_IGNORED_BUILDS`），要带上允许构建：
+- pnpm 11/12 默认拦安装脚本（`ERR_PNPM_IGNORED_BUILDS`）。实测（pnpm 12.16.1）：`--allow-build=dsh-purge` 与裸包名键 `allowBuilds: dsh-purge: true` 都**不放行** tarball 形态，postinstall 照旧被跳过，`bundles` 与 `insert` 都不会写。生效的写法是把**完整 specifier 键**写进 profile 的 `pnpm-workspace.yaml`：
+
+```yaml
+allowBuilds:
+  "dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master": true
+```
+
+写完再跑一次 `pnpm install`，postinstall 会执行并打印 `appended to bundles` / `wrote body insert`。已经装上、只留警告时补跑下面两条（脚本自己会重写 `allowBuilds` 段，把完整键补上）：
 
 ```sh
-pnpm add --allow-build=dsh-purge --allow-build=dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# 已经装上但只有警告时，必须带完整 specifier（只写 dsh-purge 会留下 set this to true or false）：
-pnpm approve-builds dsh-purge@https://codeload.github.com/lij768423-svg/dsh-purge/tar.gz/refs/heads/master
-# bundles / insert 还没写上时再补：
 node node_modules/dsh-purge/scripts/ensure-profile-bundle.mjs
+pnpm install
 ```
 
 - `dsh` 和 pnpm 都没有时，跳到[手动安装](#manual)。
