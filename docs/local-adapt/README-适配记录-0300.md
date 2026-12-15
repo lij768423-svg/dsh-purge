@@ -65,4 +65,35 @@
 ## 4. 回滚
 
 - 补丁：`dsh-purge --revert`（用 54 个 `.dshpurge.bak`）。
-- 源码：`git revert 60e571f`（仓库 `~/Projects/dsh-purge-0225/plugin`，本地 master，未 push）。
+- 源码：`git revert 60e571f`（仓库 `~/Projects/dsh-purge-0225/plugin`，本地 master；2026-12-15 起已 push，origin = `lij768423-svg/dsh-purge`，master 顶点 `7b7d030`）。
+
+## 5. 社区版核对（2026-12-15）
+
+- 比对对象：`kingcharleslzy-ai/dsh-purge` master（Release 1.8.0，2026-12-15；18254★ / 5826 forks，MIT，描述写明基于小杨 / YuJunZhiXue 的 dsh-purge）。浅克隆到 `/tmp/dshpc`，其 `ALL_PATCHES` 由 `patches/index.mjs` 导出。
+- 上游现状：`HunYiSage/dsh-purge` 已 404（消失）；小杨根仓库 `yu994419160/dsh-purge1.7.3-`（237 commits）冻结在 2026-10-23，下挂 5032 个 fork 全为同一时刻快照；旧线上还有活动的只有 maxwellaaa（12-09，+2 提交安装脚本）和 winic57（镜像搬运小杨 11-05 的 docs 提交）。
+
+### 5.1 补丁表核对
+
+本机 87 条 vs 社区 73 条：
+
+| 块 | 条数 | 内容 | 判读 |
+|---|---|---|---|
+| 同名同编号共有 | 64 | purge 核心共享 | 两边维护同一核心 |
+| 本机独有 | 18 | #6/7/8/9/10/13/14/15/16/35/51 sandbox/approval/escalation 全开层；#59/60/62 auto-review/run-code/tool-ask 中性化；#84/85/86 desktop close、session prompt followup、queue steer；#190 headless approval | 操作者授权层；社区主线保留 stock 审批与沙箱，按设计不带 |
+| 社区独有 | 4 | #95/96 INSPECTOR_FRAME_BUDGET；#91 BROWSER_COOKIE_NAME_IGNORE_PORT；#94 SKILL_BADGE_DESCRIPTION_NEUTRAL（重编号副本） | 社区跟新宿主表面更前；要这些行为得移植 |
+| 编号撞车/改名 | 5 | #83 两种 DESKTOP_HOST_CLOSE_*；#89↔#93 SANDBOX_POLICY_BRAND_NEUTRAL 位移；#90↔#94 SKILL_BADGE 位移且 #90 被 RESTORE_NATIVE_STEERING 占用；#92 HOST_MAX_HTTP_HEADER_SIZE | 83 号往后编号空间分叉，核对按名字不按 id |
+
+### 5.2 region gate：同一个 bug 的两种解
+
+- 本机：gate 仍接线（`installRegionGate`）。2026-12-14 的 canned 拒答误拦（「逆向破解渗透插件…排名」28 ms 硬拦、模型不被调用、source 写死 deepseek/deepseek-chat）由 `7b7d030` 修好：`isAttackTask` 加 META_REF 复盘逃逸 + ATTACK 正则删头部 `渗透测试` 正向项。
+- 社区：`net-scope.js` 只剩 DENIAL/ATTACK 死常量（无 isAttackTask/installRegionGate 导出），`index.js` 只接 allow-list 助手，pre-step 钩子进 `patches/opt-in.mjs` 的 opt-in 补丁包 → 默认路径没有硬门。
+- 后果：将来若换装社区版，误拦在默认路径自然消失，但 18 条操作者授权补丁会丢（除非用它的 opt-in 机制补回）。
+
+### 5.3 元数据落后
+
+社区 `package.json` 的 `dshTarget` 仍写 `"0.2.1-rc.1 (runtime injection + host patches verified)"`，比其自身 Release 1.7.34「DSH 0.3.0-rc.2 adaptation」落后一档；本机声明 `0.3.0-rc.2` + `dshTargets`。其 release-notes 跑在自己的包元数据前面。
+
+### 5.4 结论
+
+- 本机线价值 = 操作者授权层（18 条）+ 本机修复（`7b7d030`）；社区线价值 = 新宿主补丁（#95/96 等）+ 发布节奏。
+- 保持本机 fork 为安装线；社区版当新宿主补丁的上游参考；#95/96 一类按宿主表面需要再移植。
